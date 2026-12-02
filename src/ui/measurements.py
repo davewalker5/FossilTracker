@@ -67,7 +67,6 @@ def calculate_ammonite_measurements(
     :param width: Whorl width in millimetres.
     :return: Calculated values keyed by measurement type name.
     """
-
     # Keep the formulas together so the displayed and persisted values cannot diverge.
     return {
         "Umbilical Ratio (U/D)": umbilical / diameter,
@@ -91,7 +90,6 @@ def calculate_orthocone_measurements(
     :param visible_chambers: Number of visible preserved chambers.
     :return: Expansion angle, taper rate, and chambers per centimetre.
     """
-
     # The brief defines a full apex angle, hence twice the arctangent result.
     expansion_angle = math.degrees(
         2 * math.atan((maximum_diameter - minimum_diameter) / (2 * length))
@@ -110,14 +108,15 @@ def show_measurements(db_path: Path) -> None:
     :param db_path: SQLite database path.
     :return: None.
     """
-
     # A shared specimen selector keeps all three measurement tabs synchronized.
     specimens = list_specimens(db_path)
     if not specimens:
         st.info("Add a specimen before recording measurements.")
         return
 
-    choices = {f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens}
+    choices = {
+        f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens
+    }
     selected_label = st.selectbox(
         "Specimen",
         list(choices),
@@ -138,8 +137,10 @@ def show_measurements(db_path: Path) -> None:
     )
     with standard_tab:
         _show_standard_measurements(specimen["id"], db_path)
+
     with ammonite_tab:
         _show_ammonite_measurements(specimen["id"], db_path)
+
     with orthocone_tab:
         _show_orthocone_measurements(specimen["id"], db_path)
 
@@ -151,7 +152,6 @@ def _show_standard_measurements(specimen_id: int, db_path: Path) -> None:
     :param db_path: SQLite database path.
     :return: None.
     """
-
     # Preserve the original free-choice measurement workflow in its own tab.
     st.subheader("Measurements")
     measurements = list_specimen_measurements(specimen_id, db_path)
@@ -159,21 +159,32 @@ def _show_standard_measurements(specimen_id: int, db_path: Path) -> None:
     if not any(measurement["id"] == selected_id for measurement in measurements):
         selected_id = None
         st.session_state.pop("editing_measurement_id", None)
+
     new_selected_id = render_specimen_measurements(
         specimen_id, db_path, allow_delete=True, selected_id=selected_id
     )
     if new_selected_id != selected_id:
         st.session_state["editing_measurement_id"] = new_selected_id
         st.rerun()
+
     selected_measurement = next(
-        (measurement for measurement in measurements if measurement["id"] == selected_id),
+        (
+            measurement
+            for measurement in measurements
+            if measurement["id"] == selected_id
+        ),
         None,
     )
     measurement_types = list_measurement_types(db_path)
     if not measurement_types:
-        st.info("Add a measurement type in Reference Data before recording measurements.")
+        st.info(
+            "Add a measurement type in Reference Data before recording measurements."
+        )
         return
-    type_choices = {f"{row['name']} ({row['unit']})": row["id"] for row in measurement_types}
+
+    type_choices = {
+        f"{row['name']} ({row['unit']})": row["id"] for row in measurement_types
+    }
     type_labels = list(type_choices)
     selected_type_index = 0
     if selected_measurement:
@@ -185,6 +196,7 @@ def _show_standard_measurements(specimen_id: int, db_path: Path) -> None:
             ),
             0,
         )
+
     form_suffix = selected_measurement["id"] if selected_measurement else "new"
     with st.form(
         f"specimen-measurement-form-{form_suffix}",
@@ -203,18 +215,23 @@ def _show_standard_measurements(specimen_id: int, db_path: Path) -> None:
         )
         action_col, clear_col = st.columns(2)
         submitted = action_col.form_submit_button(
-            "Save" if selected_measurement else "Add", disabled=is_read_only(), width="stretch"
+            "Save" if selected_measurement else "Add",
+            disabled=is_read_only(),
+            width="stretch",
         )
         clear_measurement = clear_col.form_submit_button("Clear", width="stretch")
 
     if clear_measurement:
         st.session_state.pop("editing_measurement_id", None)
         st.rerun()
+
     if not submitted:
         return
+
     if not value.strip():
         st.error("Measurement value is required.")
         return
+
     try:
         values = {
             "specimen_id": specimen_id,
@@ -231,11 +248,13 @@ def _show_standard_measurements(specimen_id: int, db_path: Path) -> None:
     except sqlite3.IntegrityError:
         st.error("This specimen already has that measurement type.")
         return
+
     if selected_measurement:
         st.session_state.pop("editing_measurement_id", None)
         st.success("Measurement updated.")
     else:
         st.success("Measurement added.")
+
     st.rerun()
 
 
@@ -246,45 +265,57 @@ def _show_ammonite_measurements(specimen_id: int, db_path: Path) -> None:
     :param db_path: SQLite database path.
     :return: None.
     """
-
     # Resolve ids by stable type names before constructing the save payload.
     type_ids = _required_measurement_type_ids(
         (*AMMONITE_SOURCE_TYPES, *AMMONITE_DERIVED_TYPES), "ammonite", db_path
     )
     if type_ids is None:
         return
+
     existing = _existing_measurement_values(specimen_id, db_path)
 
     st.subheader("Ammonite Measurements")
     # Read package bytes so the image also works from an installed wheel.
-    schematic = files("fossil_tracker").joinpath("assets/images/ammonite-measurements.png")
+    schematic = files("fossil_tracker").joinpath(
+        "assets/images/ammonite-measurements.png"
+    )
     st.image(schematic.read_bytes(), caption="Ammonite measurement guide")
     with st.form(f"ammonite-measurements-{specimen_id}"):
         diameter = st.number_input(
-            "Shell Diameter (D) in mm", min_value=0.0,
+            "Shell Diameter (D) in mm",
+            min_value=0.0,
             value=_current_float(existing, AMMONITE_SOURCE_TYPES[0]),
         )
         umbilical = st.number_input(
-            "Umbilical Diameter (U) in mm", min_value=0.0,
+            "Umbilical Diameter (U) in mm",
+            min_value=0.0,
             value=_current_float(existing, AMMONITE_SOURCE_TYPES[1]),
         )
         height = st.number_input(
-            "Whorl Height (Wh) in mm", min_value=0.0,
+            "Whorl Height (Wh) in mm",
+            min_value=0.0,
             value=_current_float(existing, AMMONITE_SOURCE_TYPES[2]),
         )
         width = st.number_input(
-            "Whorl Width (Ww) in mm", min_value=0.0,
+            "Whorl Width (Ww) in mm",
+            min_value=0.0,
             value=_current_float(existing, AMMONITE_SOURCE_TYPES[3]),
         )
         submitted = st.form_submit_button("Save", disabled=is_read_only())
+
     if not submitted:
         return
+
     if diameter <= 0 or height <= 0:
-        st.error("Shell Diameter and Whorl Height must be greater than zero to calculate ratios.")
+        st.error(
+            "Shell Diameter and Whorl Height must be greater than zero to calculate ratios."
+        )
         return
 
     # Save source values and ratios in one transaction to keep them synchronized.
-    source_values = dict(zip(AMMONITE_SOURCE_TYPES, (diameter, umbilical, height, width)))
+    source_values = dict(
+        zip(AMMONITE_SOURCE_TYPES, (diameter, umbilical, height, width))
+    )
     all_values = {
         **source_values,
         **calculate_ammonite_measurements(diameter, umbilical, height, width),
@@ -301,13 +332,13 @@ def _show_orthocone_measurements(specimen_id: int, db_path: Path) -> None:
     :param db_path: SQLite database path.
     :return: None.
     """
-
     # Ensure every source and calculated measurement can be persisted before entry.
     type_ids = _required_measurement_type_ids(
         (*ORTHOCONE_SOURCE_TYPES, *ORTHOCONE_DERIVED_TYPES), "orthocone", db_path
     )
     if type_ids is None:
         return
+
     existing = _existing_measurement_values(specimen_id, db_path)
     current_position = existing.get("Siphuncle Position", "Unknown")
     position_index = (
@@ -318,27 +349,35 @@ def _show_orthocone_measurements(specimen_id: int, db_path: Path) -> None:
 
     st.subheader("Orthocone Measurements")
     # The guide is an application resource included in the distributable wheel.
-    schematic = files("fossil_tracker").joinpath("assets/images/orthocone-measurements.png")
+    schematic = files("fossil_tracker").joinpath(
+        "assets/images/orthocone-measurements.png"
+    )
     st.image(schematic.read_bytes(), caption="Orthocone measurement guide")
     with st.form(f"orthocone-measurements-{specimen_id}"):
         length = st.number_input(
-            "Shell Length (L) in mm", min_value=0.0,
+            "Shell Length (L) in mm",
+            min_value=0.0,
             value=_current_float(existing, ORTHOCONE_SOURCE_TYPES[0]),
         )
         maximum_diameter = st.number_input(
-            "Maximum Diameter in mm", min_value=0.0,
+            "Maximum Diameter in mm",
+            min_value=0.0,
             value=_current_float(existing, ORTHOCONE_SOURCE_TYPES[1]),
         )
         minimum_diameter = st.number_input(
-            "Minimum Diameter in mm", min_value=0.0,
+            "Minimum Diameter in mm",
+            min_value=0.0,
             value=_current_float(existing, ORTHOCONE_SOURCE_TYPES[2]),
         )
         visible_chambers = st.number_input(
-            "Number of Visible Chambers", min_value=0, step=1,
+            "Number of Visible Chambers",
+            min_value=0,
+            step=1,
             value=_current_int(existing, ORTHOCONE_SOURCE_TYPES[3]),
         )
         chamber_spacing = st.number_input(
-            "Average Chamber Spacing in mm", min_value=0.0,
+            "Average Chamber Spacing in mm",
+            min_value=0.0,
             value=_current_float(existing, ORTHOCONE_SOURCE_TYPES[4]),
         )
         siphuncle_position = st.selectbox(
@@ -357,22 +396,28 @@ def _show_orthocone_measurements(specimen_id: int, db_path: Path) -> None:
             length, maximum_diameter, minimum_diameter, int(visible_chambers)
         )
         _show_orthocone_calculated_values(calculated)
+
     if not submitted:
         return
+
     if length <= 0:
         st.error("Shell Length must be greater than zero to calculate derived values.")
         return
+
     if maximum_diameter <= 0 or minimum_diameter <= 0:
         st.error("Maximum Diameter and Minimum Diameter must be greater than zero.")
         return
+
     if minimum_diameter > maximum_diameter:
         st.error("Minimum Diameter cannot be greater than Maximum Diameter.")
         return
+
     if visible_chambers <= 0 or chamber_spacing <= 0:
         st.error(
             "Number of Visible Chambers and Average Chamber Spacing must be greater than zero."
         )
         return
+
     try:
         # A blank optional field is represented as None so a prior value is removed.
         siphuncle_diameter = _optional_positive_float(siphuncle_diameter_text)
@@ -401,7 +446,6 @@ def _show_orthocone_calculated_values(values: dict[str, float]) -> None:
     :param values: Calculated values keyed by measurement type name.
     :return: None.
     """
-
     # Metrics give the three derived values equal visual prominence.
     st.subheader("Calculated Values")
     angle_column, taper_column, chamber_column = st.columns(3)
@@ -420,15 +464,16 @@ def _required_measurement_type_ids(
     :param db_path: SQLite database path.
     :return: Type ids keyed by name, or None when definitions are missing.
     """
-
     # Name lookup decouples specialist forms from database-generated ids.
     all_type_ids = {row["name"]: row["id"] for row in list_measurement_types(db_path)}
     missing = [name for name in names if name not in all_type_ids]
     if missing:
         st.error(
-            f"Required {group_name} measurement types are missing: " + ", ".join(missing)
+            f"Required {group_name} measurement types are missing: "
+            + ", ".join(missing)
         )
         return None
+
     return {name: all_type_ids[name] for name in names}
 
 
@@ -439,7 +484,6 @@ def _existing_measurement_values(specimen_id: int, db_path: Path) -> dict[str, s
     :param db_path: SQLite database path.
     :return: Existing string values keyed by measurement name.
     """
-
     # A dictionary provides constant-time defaults for every specialist field.
     return {
         row["measurement_name"]: row["value"]
@@ -454,11 +498,10 @@ def _current_float(existing: dict[str, str], name: str) -> float:
     :param name: Measurement name to retrieve.
     :return: Stored float value, or zero when missing or invalid.
     """
-
     # Invalid legacy data should not prevent the form from rendering.
     try:
         return float(existing.get(name, 0.0))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0.0
 
 
@@ -469,11 +512,10 @@ def _current_int(existing: dict[str, str], name: str) -> int:
     :param name: Measurement name to retrieve.
     :return: Stored integer value, or zero when missing or invalid.
     """
-
     # Float coercion tolerates legacy strings such as ``"5.0"``.
     try:
         return int(float(existing.get(name, 0)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0
 
 
@@ -484,13 +526,14 @@ def _optional_positive_float(value: str) -> float | None:
     :return: Parsed float, or None when the input is blank.
     :raises ValueError: If the value is non-numeric or not positive.
     """
-
     # Blank input intentionally clears the optional stored measurement.
     if not value.strip():
         return None
+
     parsed = float(value)
     if parsed <= 0:
         raise ValueError("value must be positive")
+
     return parsed
 
 
@@ -508,10 +551,11 @@ def _save_named_measurements(
     :param db_path: SQLite database path.
     :return: None.
     """
-
     # Numeric formatting avoids persisting Python-specific float representations.
     formatted = {
-        type_ids[name]: None if value is None else format(value, ".10g")
+        type_ids[name]: None
+        if value is None
+        else format(value, ".10g")
         if isinstance(value, float)
         else str(value)
         for name, value in values.items()

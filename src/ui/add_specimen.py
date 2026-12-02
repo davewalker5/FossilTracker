@@ -9,7 +9,6 @@ import streamlit as st
 from fossil_tracker.db import create_specimen
 from ui.common import is_read_only, specimen_inputs
 
-
 ADD_SPECIMEN_WIDGET_KEYS = [
     "new-collection-code",
     "new-title",
@@ -28,7 +27,6 @@ def show_add_form(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     if st.session_state.pop("clear_add_specimen_form", False):
         for key in ADD_SPECIMEN_WIDGET_KEYS:
             st.session_state.pop(key, None)
@@ -43,6 +41,7 @@ def show_add_form(db_path: Path) -> None:
         if not values["collection_code"] or not values["title"]:
             st.error("Collection code and title are required.")
             return
+
         specimen_id = create_specimen(values, db_path)
         st.session_state["current_specimen_id"] = specimen_id
         st.session_state["add_specimen_success"] = f"Added specimen #{specimen_id}."

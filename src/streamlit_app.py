@@ -21,7 +21,6 @@ from ui.related_links import show_related_links
 from ui.search import show_register
 from ui.taxonomy import show_taxonomy_manager
 
-
 SPECIMEN_REQUIRED_TABS = {
     "Edit specimen",
     "Taxonomy",
@@ -36,7 +35,6 @@ SPECIMEN_REQUIRED_TABS = {
 
 def apply_compact_header_style() -> None:
     """Reduce the Streamlit toolbar height while retaining its controls."""
-
     st.markdown(
         """
         <style>
@@ -60,13 +58,13 @@ def apply_compact_header_style() -> None:
 
 def selected_specimen_exists(db_path) -> bool:
     """Return whether the current session specimen id points to an existing specimen."""
-
     current_id = st.session_state.get("current_specimen_id")
     if current_id in {None, ""}:
         return False
+
     try:
         specimen_id = int(current_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         st.session_state.pop("current_specimen_id", None)
         return False
 
@@ -79,10 +77,10 @@ def selected_specimen_exists(db_path) -> bool:
 
 def specimen_strapline(specimen: dict | None) -> str:
     """Return the collection strapline for the current specimen."""
-
     strapline = "Personal fossil collection register"
     if specimen is None:
         return strapline
+
     label = " - ".join(
         part for part in [specimen["collection_code"], specimen["title"]] if part
     )
@@ -91,16 +89,15 @@ def specimen_strapline(specimen: dict | None) -> str:
 
 def handle_main_tab_change() -> None:
     """Clear the current specimen whenever the user enters Browse."""
-
     if st.session_state.get("main_tabs") == "Browse":
         st.session_state.pop("current_specimen_id", None)
 
 
 def apply_specimen_tab_style(specimen_selected: bool) -> None:
     """Visually disable specimen-only tabs until a specimen is selected."""
-
     if specimen_selected:
         return
+
     st.markdown(
         """
         <style>
@@ -119,7 +116,6 @@ def apply_specimen_tab_style(specimen_selected: bool) -> None:
 
 def show_specimen_required_fallback(db_path) -> None:
     """Render useful content when a specimen-specific tab is opened too early."""
-
     st.info("Select or add a specimen before using this tab.")
     if list_specimens(db_path):
         show_register(db_path)
@@ -129,14 +125,14 @@ def show_specimen_required_fallback(db_path) -> None:
 
 def main() -> None:
     """Run the Streamlit application."""
-
     st.set_page_config(page_title=APP_NAME, layout="wide")
     apply_compact_header_style()
     st.title(f"{APP_NAME} v{__version__}")
     try:
         hostname = urlparse(st.context.url or "").hostname
-    except (AttributeError, RuntimeError):
+    except AttributeError, RuntimeError:
         hostname = None
+
     read_only_mode = is_read_only_host(hostname)
     st.session_state["read_only_mode"] = read_only_mode
     if read_only_mode:
@@ -178,6 +174,7 @@ def main() -> None:
     pending_main_tab = st.session_state.pop("pending_main_tab", None)
     if pending_main_tab in main_tab_labels:
         st.session_state["main_tabs"] = pending_main_tab
+
     unrestricted_tabs = {"Browse", "Add specimen", "Reference Data"}
     if (
         not selected_specimen_available

@@ -52,7 +52,9 @@ def test_database_path_expands_user_home(monkeypatch) -> None:
     assert not str(database_path()).startswith("~")
 
 
-def test_database_path_uses_default_when_environment_variable_is_blank(monkeypatch) -> None:
+def test_database_path_uses_default_when_environment_variable_is_blank(
+    monkeypatch,
+) -> None:
     monkeypatch.setenv("FOSSIL_TRACKER_DB", "")
 
     assert database_path() == DEFAULT_DB_PATH
@@ -100,7 +102,9 @@ def test_document_dir_expands_user_home(monkeypatch) -> None:
     assert not str(document_dir()).startswith("~")
 
 
-def test_document_dir_uses_default_when_environment_variable_is_blank(monkeypatch) -> None:
+def test_document_dir_uses_default_when_environment_variable_is_blank(
+    monkeypatch,
+) -> None:
     monkeypatch.setenv("FOSSIL_TRACKER_DOCUMENTS", "")
 
     assert document_dir() == DEFAULT_DOCUMENT_DIR
@@ -124,7 +128,9 @@ def test_export_dir_expands_user_home(monkeypatch) -> None:
     assert not str(export_dir()).startswith("~")
 
 
-def test_export_dir_uses_default_when_environment_variable_is_blank(monkeypatch) -> None:
+def test_export_dir_uses_default_when_environment_variable_is_blank(
+    monkeypatch,
+) -> None:
     monkeypatch.setenv("FOSSIL_TRACKER_EXPORT", "")
 
     assert export_dir() == DEFAULT_EXPORT_DIR

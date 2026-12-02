@@ -9,11 +9,12 @@ from pathlib import Path
 from typing import Any
 
 from db.acquisitions import create_acquisition
-from db.core import SPECIMEN_FIELDS, connect, _optional_int
+from db.core import SPECIMEN_FIELDS, _optional_int, connect
 from db.geological_ages import _find_geological_age_id
 from db.localities import create_locality
 from db.preparation_types import _find_preparation_type_id
 from db.taxonomy import create_taxonomy
+
 
 def specimen_count(db_path: Path | None = None) -> int:
     """Return the number of registered specimens.
@@ -21,9 +22,9 @@ def specimen_count(db_path: Path | None = None) -> int:
     :param db_path: Optional SQLite database path.
     :return: Count of specimen records.
     """
-
     with connect(db_path) as connection:
         row = connection.execute("SELECT COUNT(*) AS count FROM specimens").fetchone()
+
     return int(row["count"])
 
 
@@ -41,7 +42,6 @@ def list_specimens(
     :param documented_only: When true, only include specimens with acquisition documents.
     :return: Matching specimen rows.
     """
-
     clauses: list[str] = []
     params: list[Any] = []
 
@@ -107,7 +107,6 @@ def get_specimen(specimen_id: int, db_path: Path | None = None) -> sqlite3.Row |
     :param db_path: Optional SQLite database path.
     :return: Specimen row, or None when missing.
     """
-
     with connect(db_path) as connection:
         return connection.execute(
             "SELECT * FROM specimens WHERE id = ?", (specimen_id,)
@@ -121,7 +120,6 @@ def next_collection_code(db_path: Path | None = None, prefix: str = "FT") -> str
     :param prefix: Collection code prefix.
     :return: Next collection code in prefix-NNNN format.
     """
-
     pattern = re.compile(rf"^{re.escape(prefix)}-(\d+)$")
     highest = 0
     with connect(db_path) as connection:
@@ -145,7 +143,6 @@ def create_specimen(values: dict[str, Any], db_path: Path | None = None) -> int:
     :param db_path: Optional SQLite database path.
     :return: New specimen id.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in SPECIMEN_FIELDS}
     _coerce_specimen_foreign_keys(payload)
@@ -162,19 +159,22 @@ def create_specimen(values: dict[str, Any], db_path: Path | None = None) -> int:
         return int(cursor.lastrowid)
 
 
-def update_specimen(specimen_id: int, values: dict[str, Any], db_path: Path | None = None) -> None:
+def update_specimen(
+    specimen_id: int, values: dict[str, Any], db_path: Path | None = None
+) -> None:
     """Update the editable fields for a specimen.
 
     :param specimen_id: Specimen primary key.
     :param values: Editable specimen field values.
     :param db_path: Optional SQLite database path.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in SPECIMEN_FIELDS}
     _coerce_specimen_foreign_keys(payload)
     payload["updated_at"] = now
-    assignments = ", ".join([f"{field} = ?" for field in [*SPECIMEN_FIELDS, "updated_at"]])
+    assignments = ", ".join(
+        [f"{field} = ?" for field in [*SPECIMEN_FIELDS, "updated_at"]]
+    )
 
     with connect(db_path) as connection:
         connection.execute(
@@ -190,7 +190,6 @@ def delete_specimen(specimen_id: int, db_path: Path | None = None) -> None:
     :param specimen_id: Specimen primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
         connection.execute("DELETE FROM specimens WHERE id = ?", (specimen_id,))
         connection.commit()
@@ -202,7 +201,6 @@ def seed_specimens(db_path: Path | None = None) -> int:
     :param db_path: Optional SQLite database path.
     :return: Number of starter specimens created.
     """
-
     if specimen_count(db_path) > 0:
         return 0
 
@@ -254,11 +252,17 @@ def seed_specimens(db_path: Path | None = None) -> int:
     )
     return 1
 
+
 def _coerce_specimen_foreign_keys(payload: dict[str, Any]) -> None:
     """Normalize specimen foreign-key values in place.
 
     :param payload: Specimen insert/update payload.
     """
-
-    for field in ["taxon_id", "geological_age_id", "locality_id", "preparation_type_id", "acquisition_id"]:
+    for field in [
+        "taxon_id",
+        "geological_age_id",
+        "locality_id",
+        "preparation_type_id",
+        "acquisition_id",
+    ]:
         payload[field] = _optional_int(payload.get(field))

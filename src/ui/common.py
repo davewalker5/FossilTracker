@@ -32,12 +32,30 @@ from fossil_tracker.db import (
 
 def is_read_only() -> bool:
     """Return whether the current application session forbids data changes."""
-
     return bool(st.session_state.get("read_only_mode", False))
 
+
 CONFIDENCE_OPTIONS = ["Unknown", "Low", "Medium", "High"]
-OBSERVATION_TYPE_OPTIONS = ["", "General", "Morphology", "Condition", "Measurement", "Research note", "Other"]
-SOURCE_TYPE_OPTIONS = ["", "Seller", "Collector", "Gift", "Field collection", "Auction", "Unknown", "Other"]
+OBSERVATION_TYPE_OPTIONS = [
+    "",
+    "General",
+    "Morphology",
+    "Condition",
+    "Measurement",
+    "Research note",
+    "Other",
+]
+SOURCE_TYPE_OPTIONS = [
+    "",
+    "Seller",
+    "Collector",
+    "Gift",
+    "Field collection",
+    "Auction",
+    "Unknown",
+    "Other",
+]
+
 
 def render_acquisition_documents(acquisition_id: int, db_path: Path) -> None:
     """Render documents linked to one acquisition.
@@ -45,19 +63,21 @@ def render_acquisition_documents(acquisition_id: int, db_path: Path) -> None:
     :param acquisition_id: Acquisition primary key.
     :param db_path: SQLite database path.
     """
-
     documents = list_acquisition_documents(acquisition_id, db_path)
     if not documents:
         st.info("No documents recorded.")
         return
+
     for document in documents:
         label = document["title"] or document["document_path"]
         with st.expander(label):
             st.code(document["document_path"], language=None)
             if document["document_type"]:
                 st.caption(document["document_type"])
+
             if document["notes"]:
                 st.write(document["notes"])
+
             if st.button("Delete document", key=f"delete-document-{document['id']}"):
                 file_deleted = delete_managed_document_file(document["document_path"])
                 delete_acquisition_document(document["id"], db_path)
@@ -65,6 +85,7 @@ def render_acquisition_documents(acquisition_id: int, db_path: Path) -> None:
                     st.warning("Document record and uploaded file deleted.")
                 else:
                     st.warning("Document record deleted.")
+
                 st.rerun()
 
 
@@ -77,11 +98,11 @@ def render_specimen_images(
     :param db_path: SQLite database path.
     :param allow_delete: Whether delete buttons should be shown.
     """
-
     images = list_specimen_images(specimen_id, db_path)
     if not images:
         if allow_delete:
             st.info("No images recorded for this specimen.")
+
         return
 
     st.markdown("**Images**")
@@ -90,16 +111,21 @@ def render_specimen_images(
         with columns[index % 3]:
             path = resolve_image_path(image["image_path"])
             if path.exists():
-                st.image(str(path), caption=image["caption"] or image["image_type"] or None)
+                st.image(
+                    str(path), caption=image["caption"] or image["image_type"] or None
+                )
             else:
                 st.code(image["image_path"], language=None)
                 if image["caption"]:
                     st.caption(image["caption"])
+
             details = image_details(image)
             if details:
                 st.caption(details)
+
             if image["notes"]:
                 st.markdown(image["notes"])
+
             if allow_delete:
                 edit_col, delete_col = st.columns([1, 1])
                 if edit_col.button(
@@ -107,6 +133,7 @@ def render_specimen_images(
                 ):
                     st.session_state["editing_image_id"] = image["id"]
                     st.rerun()
+
                 if delete_col.button(
                     "Delete image", key=f"delete-image-{image['id']}", width="stretch"
                 ):
@@ -114,10 +141,14 @@ def render_specimen_images(
                     delete_specimen_image(image["id"], db_path)
                     if st.session_state.get("editing_image_id") == image["id"]:
                         st.session_state.pop("editing_image_id", None)
+
                     if file_deleted:
                         st.warning("Image record and uploaded file deleted.")
                     else:
-                        st.warning("Image record deleted. No managed uploaded file was removed.")
+                        st.warning(
+                            "Image record deleted. No managed uploaded file was removed."
+                        )
+
                     st.rerun()
 
 
@@ -130,11 +161,11 @@ def render_specimen_observations(
     :param db_path: SQLite database path.
     :param allow_delete: Whether delete buttons should be shown.
     """
-
     observations = list_observations(specimen_id, db_path)
     if not observations:
         if allow_delete:
             st.info("No observation notes recorded for this specimen.")
+
         return
 
     st.markdown("**Notes**")
@@ -142,6 +173,7 @@ def render_specimen_observations(
         heading = observation["observation_type"] or "Observation"
         if observation["observation_date"]:
             heading = f"{heading} - {observation['observation_date']}"
+
         with st.expander(heading, expanded=allow_delete):
             st.markdown(observation["notes"])
             if allow_delete:
@@ -153,14 +185,19 @@ def render_specimen_observations(
                 ):
                     st.session_state["editing_observation_id"] = observation["id"]
                     st.rerun()
+
                 if delete_col.button(
                     "Delete",
                     key=f"delete-observation-{observation['id']}",
                     width="stretch",
                 ):
                     delete_observation(observation["id"], db_path)
-                    if st.session_state.get("editing_observation_id") == observation["id"]:
+                    if (
+                        st.session_state.get("editing_observation_id")
+                        == observation["id"]
+                    ):
                         st.session_state.pop("editing_observation_id", None)
+
                     st.warning("Observation deleted.")
                     st.rerun()
 
@@ -177,11 +214,11 @@ def render_specimen_measurements(
     :param db_path: SQLite database path.
     :param allow_delete: Whether delete controls should be shown.
     """
-
     measurements = list_specimen_measurements(specimen_id, db_path)
     if not measurements:
         if allow_delete:
             st.info("No measurements recorded for this specimen.")
+
         return None
 
     rows = [
@@ -198,10 +235,11 @@ def render_specimen_measurements(
 
     def queue_measurement_delete() -> None:
         """Queue the row selected through the table's trash icon."""
-
         click = st.session_state.get(delete_click_key)
         if click is not None and 0 <= click["row"] < len(measurements):
-            st.session_state["pending_measurement_delete"] = measurements[click["row"]]["id"]
+            st.session_state["pending_measurement_delete"] = measurements[click["row"]][
+                "id"
+            ]
 
     column_config = {
         "Edit": st.column_config.CheckboxColumn(
@@ -249,16 +287,23 @@ def render_specimen_measurements(
     new_selected_id = (
         newly_checked[-1]
         if newly_checked
-        else selected_id if selected_id in checked_ids else None
+        else selected_id
+        if selected_id in checked_ids
+        else None
     )
 
     pending_id = st.session_state.get("pending_measurement_delete")
     pending_measurement = next(
-        (measurement for measurement in measurements if measurement["id"] == pending_id),
+        (
+            measurement
+            for measurement in measurements
+            if measurement["id"] == pending_id
+        ),
         None,
     )
     if pending_id is not None and pending_measurement is None:
         st.session_state.pop("pending_measurement_delete", None)
+
     if pending_measurement:
         st.warning(f"Delete {pending_measurement['measurement_name']} measurement?")
         confirm_col, cancel_col = st.columns(2)
@@ -269,8 +314,10 @@ def render_specimen_measurements(
             st.session_state.pop("pending_measurement_delete", None)
             if st.session_state.get("editing_measurement_id") == pending_id:
                 st.session_state.pop("editing_measurement_id", None)
+
             st.warning("Measurement deleted.")
             st.rerun()
+
         if cancel_col.button(
             "Cancel", key=f"cancel-measurement-{pending_id}", width="stretch"
         ):
@@ -289,11 +336,11 @@ def render_related_links(
     :param db_path: SQLite database path.
     :param allow_delete: Whether delete controls should be shown.
     """
-
     links = list_related_links(specimen_id, db_path)
     if not links:
         if allow_delete:
             st.info("No related links recorded for this specimen.")
+
         return
 
     st.markdown("**Field Notes links**")
@@ -304,17 +351,21 @@ def render_related_links(
             link_col.markdown(f"[{title}]({link['url']})")
             if link["description"]:
                 link_col.write(link["description"])
+
             if action_col.button("Delete", key=f"delete-related-link-{link['id']}"):
                 st.session_state["pending_related_link_delete"] = link["id"]
                 st.rerun()
 
             if st.session_state.get("pending_related_link_delete") == link["id"]:
                 confirm_col, cancel_col = st.columns([1, 1])
-                if confirm_col.button("Confirm delete", key=f"confirm-related-link-{link['id']}"):
+                if confirm_col.button(
+                    "Confirm delete", key=f"confirm-related-link-{link['id']}"
+                ):
                     delete_related_link(link["id"], db_path)
                     st.session_state.pop("pending_related_link_delete", None)
                     st.warning("Link deleted.")
                     st.rerun()
+
                 if cancel_col.button("Cancel", key=f"cancel-related-link-{link['id']}"):
                     st.session_state.pop("pending_related_link_delete", None)
                     st.rerun()
@@ -324,7 +375,9 @@ def render_related_links(
                 st.write(link["description"])
 
 
-def specimen_inputs(prefix: str, specimen: dict | None = None, db_path: Path | None = None) -> dict:
+def specimen_inputs(
+    prefix: str, specimen: dict | None = None, db_path: Path | None = None
+) -> dict:
     """Render shared specimen input controls.
 
     :param prefix: Stable key prefix for Streamlit widgets.
@@ -332,7 +385,6 @@ def specimen_inputs(prefix: str, specimen: dict | None = None, db_path: Path | N
     :param db_path: Optional SQLite database path.
     :return: Values keyed by specimen field name.
     """
-
     data = dict(specimen or {})
     values: dict[str, object] = {}
     collection_code = data.get("collection_code", "")
@@ -343,7 +395,9 @@ def specimen_inputs(prefix: str, specimen: dict | None = None, db_path: Path | N
     values["collection_code"] = basic[0].text_input(
         "Collection code", value=collection_code, key=f"{prefix}-collection-code"
     )
-    values["title"] = basic[1].text_input("Title", value=data.get("title", ""), key=f"{prefix}-title")
+    values["title"] = basic[1].text_input(
+        "Title", value=data.get("title", ""), key=f"{prefix}-title"
+    )
     values["common_name"] = basic[2].text_input(
         "Common name", value=data.get("common_name", ""), key=f"{prefix}-common-name"
     )
@@ -356,21 +410,27 @@ def specimen_inputs(prefix: str, specimen: dict | None = None, db_path: Path | N
     values["geological_age_id"] = context[0].selectbox(
         "Geological age / period",
         record_ids(geological_age_records),
-        format_func=lambda value: record_option_label(value, geological_age_records, geological_age_label),
+        format_func=lambda value: record_option_label(
+            value, geological_age_records, geological_age_label
+        ),
         index=record_index(geological_age_records, data.get("geological_age_id")),
         key=f"{prefix}-age-id",
     )
     values["locality_id"] = context[1].selectbox(
         "Formation or locality",
         record_ids(locality_records),
-        format_func=lambda value: record_option_label(value, locality_records, locality_label),
+        format_func=lambda value: record_option_label(
+            value, locality_records, locality_label
+        ),
         index=record_index(locality_records, data.get("locality_id")),
         key=f"{prefix}-locality-id",
     )
     place = st.columns([1, 1, 1])
     locality = get_locality(values["locality_id"], db_path)
     country_display_key = f"{prefix}-country-display"
-    country_display_value = locality["country"] if locality and locality["country"] else ""
+    country_display_value = (
+        locality["country"] if locality and locality["country"] else ""
+    )
     st.session_state[country_display_key] = country_display_value
     place[0].text_input(
         "Country / region",
@@ -378,18 +438,24 @@ def specimen_inputs(prefix: str, specimen: dict | None = None, db_path: Path | N
         disabled=True,
     )
     values["storage_location"] = place[1].text_input(
-        "Storage location", value=data.get("storage_location", ""), key=f"{prefix}-storage"
+        "Storage location",
+        value=data.get("storage_location", ""),
+        key=f"{prefix}-storage",
     )
     values["preparation_type_id"] = place[2].selectbox(
         "Preparation type",
         record_ids(preparation_records),
-        format_func=lambda value: record_option_label(value, preparation_records, lambda row: row["name"]),
+        format_func=lambda value: record_option_label(
+            value, preparation_records, lambda row: row["name"]
+        ),
         index=record_index(preparation_records, data.get("preparation_type_id")),
         key=f"{prefix}-preparation-type-id",
     )
 
     values["acquisition_id"] = data.get("acquisition_id", "")
-    values["description"] = st.text_area("Description", value=data.get("description", ""), key=f"{prefix}-description")
+    values["description"] = st.text_area(
+        "Description", value=data.get("description", ""), key=f"{prefix}-description"
+    )
     return {field: values.get(field, "") for field in SPECIMEN_FIELDS}
 
 
@@ -400,12 +466,13 @@ def save_uploaded_image(uploaded_file, specimen: dict) -> str:
     :param specimen: Specimen row used for the filename prefix.
     :return: Image filename stored in the configured image folder.
     """
-
     storage_dir = image_dir()
     storage_dir.mkdir(parents=True, exist_ok=True)
     collection_code = safe_filename(str(specimen["collection_code"]))
     original_name = safe_filename(uploaded_file.name)
-    destination = unique_path(storage_dir / specimen_upload_filename(collection_code, original_name))
+    destination = unique_path(
+        storage_dir / specimen_upload_filename(collection_code, original_name)
+    )
     destination.write_bytes(uploaded_file.getbuffer())
     return destination.name
 
@@ -417,12 +484,13 @@ def save_uploaded_document(uploaded_file, specimen: dict) -> str:
     :param specimen: Specimen row used for the filename prefix.
     :return: Document filename stored in the configured document folder.
     """
-
     storage_dir = document_dir()
     storage_dir.mkdir(parents=True, exist_ok=True)
     collection_code = safe_filename(str(specimen["collection_code"]))
     original_name = safe_filename(uploaded_file.name)
-    destination = unique_path(storage_dir / specimen_upload_filename(collection_code, original_name))
+    destination = unique_path(
+        storage_dir / specimen_upload_filename(collection_code, original_name)
+    )
     destination.write_bytes(uploaded_file.getbuffer())
     return destination.name
 
@@ -433,7 +501,6 @@ def resolve_document_path(stored_path: str) -> Path:
     :param stored_path: Stored filename, relative path, project-relative path, or absolute path.
     :return: Best matching filesystem path.
     """
-
     path = Path(stored_path)
     if path.is_absolute():
         return path
@@ -447,6 +514,7 @@ def resolve_document_path(stored_path: str) -> Path:
             return project_path
         except ValueError:
             pass
+
     return configured_path
 
 
@@ -456,16 +524,16 @@ def delete_managed_document_file(stored_path: str) -> bool:
     :param stored_path: Stored document path.
     :return: True when a file was deleted.
     """
-
     path = resolve_document_path(stored_path)
     storage_dir = document_dir()
     try:
         path.resolve().relative_to(storage_dir.resolve())
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError, ValueError:
         return False
 
     if not path.is_file():
         return False
+
     path.unlink()
     return True
 
@@ -476,7 +544,6 @@ def safe_filename(value: str) -> str:
     :param value: Raw filename or label.
     :return: Safe filename segment.
     """
-
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", value.strip())
     cleaned = cleaned.strip(".-")
     return cleaned or "image"
@@ -484,13 +551,13 @@ def safe_filename(value: str) -> str:
 
 def specimen_upload_filename(collection_code: str, original_name: str) -> str:
     """Return an upload filename with the collection code included once."""
-
     if (
         original_name == collection_code
         or original_name.startswith(f"{collection_code}-")
         or original_name.startswith(f"{collection_code}_")
     ):
         return original_name
+
     return f"{collection_code}_{original_name}"
 
 
@@ -500,7 +567,6 @@ def unique_path(path: Path) -> Path:
     :param path: Preferred filesystem path.
     :return: Available filesystem path.
     """
-
     if not path.exists():
         return path
 
@@ -510,6 +576,7 @@ def unique_path(path: Path) -> Path:
         candidate = path.with_name(f"{stem}-{counter}{suffix}")
         if not candidate.exists():
             return candidate
+
     raise RuntimeError("Could not create a unique image filename.")
 
 
@@ -519,12 +586,13 @@ def resolve_image_path(image_path: str) -> Path:
     :param image_path: Stored image filename, or legacy relative/absolute image path.
     :return: Absolute image path.
     """
-
     path = Path(image_path).expanduser()
     if path.is_absolute():
         return path
+
     if path.parent == Path("."):
         return image_dir() / path
+
     return PROJECT_ROOT / path
 
 
@@ -534,7 +602,6 @@ def managed_image_file_path(image_path: str) -> Path | None:
     :param image_path: Stored relative or absolute image path.
     :return: Existing file path inside the image folder, or None.
     """
-
     path = resolve_image_path(image_path)
     try:
         resolved_path = path.resolve(strict=False)
@@ -545,6 +612,7 @@ def managed_image_file_path(image_path: str) -> Path | None:
 
     if resolved_path.is_file():
         return resolved_path
+
     return None
 
 
@@ -554,10 +622,10 @@ def delete_managed_image_file(image_path: str) -> bool:
     :param image_path: Stored relative or absolute image path.
     :return: Whether a file was deleted.
     """
-
     path = managed_image_file_path(image_path)
     if path is None:
         return False
+
     path.unlink()
     return True
 
@@ -568,7 +636,6 @@ def image_details(image: dict) -> str:
     :param image: Image row.
     :return: Human-readable metadata string.
     """
-
     parts = [
         image["image_type"],
         image["photographer"],
@@ -585,7 +652,6 @@ def search_result_row(specimen: dict, db_path: Path) -> dict[str, str]:
     :param db_path: SQLite database path.
     :return: Display row keyed by table column.
     """
-
     locality = get_locality(specimen["locality_id"], db_path)
     acquisition = get_acquisition(specimen["acquisition_id"], db_path)
     country_region = ""
@@ -611,7 +677,6 @@ def render_search_results(
     :param specimens: Matching specimen rows.
     :param db_path: SQLite database path.
     """
-
     rows = [
         {
             "Specimen Id": specimen["id"],
@@ -650,7 +715,6 @@ def render_taxonomy_table(records: list[dict]) -> None:
 
     :param records: Taxonomy rows to display.
     """
-
     if not records:
         st.info("No records yet.")
         return
@@ -676,7 +740,9 @@ def render_taxonomy_table(records: list[dict]) -> None:
         width="stretch",
         hide_index=True,
         column_config={
-            "Scientific name": st.column_config.TextColumn("Scientific name", width="medium"),
+            "Scientific name": st.column_config.TextColumn(
+                "Scientific name", width="medium"
+            ),
             "Notes": st.column_config.TextColumn("Notes", width="large"),
         },
     )
@@ -691,7 +757,6 @@ def _render_selectable_reference_table(
     column_config: dict | None = None,
 ) -> int | None:
     """Render a reference table with a single checkbox-based edit selection."""
-
     if not records:
         st.info("No records yet.")
         return None
@@ -719,17 +784,23 @@ def _render_selectable_reference_table(
         if edited_row["Edit"]
     ]
     newly_checked = [record_id for record_id in checked_ids if record_id != selected_id]
-    return newly_checked[-1] if newly_checked else (selected_id if selected_id in checked_ids else None)
+    return (
+        newly_checked[-1]
+        if newly_checked
+        else (selected_id if selected_id in checked_ids else None)
+    )
 
 
 def render_geological_age_table(
-    records: list[dict], selected_id: int | None = None, *, key: str = "geological-age-table"
+    records: list[dict],
+    selected_id: int | None = None,
+    *,
+    key: str = "geological-age-table",
 ) -> int | None:
     """Render geological age records as a scan-friendly table.
 
     :param records: Geological age rows to display.
     """
-
     return _render_selectable_reference_table(
         [
             {
@@ -759,7 +830,6 @@ def render_locality_table(
 
     :param records: Locality rows to display.
     """
-
     return _render_selectable_reference_table(
         [
             {
@@ -787,13 +857,15 @@ def render_locality_table(
 
 
 def render_preparation_type_table(
-    records: list[dict], selected_id: int | None = None, *, key: str = "preparation-type-table"
+    records: list[dict],
+    selected_id: int | None = None,
+    *,
+    key: str = "preparation-type-table",
 ) -> int | None:
     """Render preparation type records as a scan-friendly table.
 
     :param records: Preparation type rows to display.
     """
-
     return _render_selectable_reference_table(
         [
             {
@@ -819,7 +891,6 @@ def render_licence_table(
 
     :param records: Licence rows to display.
     """
-
     return _render_selectable_reference_table(
         [
             {
@@ -835,19 +906,23 @@ def render_licence_table(
         column_config={
             "Licence name": st.column_config.TextColumn("Licence name", width="medium"),
             "Licence URL": st.column_config.LinkColumn("Licence URL", width="medium"),
-            "Licence notes": st.column_config.TextColumn("Licence notes", width="large"),
+            "Licence notes": st.column_config.TextColumn(
+                "Licence notes", width="large"
+            ),
         },
     )
 
 
 def render_measurement_type_table(
-    records: list[dict], selected_id: int | None = None, *, key: str = "measurement-type-table"
+    records: list[dict],
+    selected_id: int | None = None,
+    *,
+    key: str = "measurement-type-table",
 ) -> int | None:
     """Render measurement type records as a scan-friendly table.
 
     :param records: Measurement type rows to display.
     """
-
     return _render_selectable_reference_table(
         [
             {
@@ -869,10 +944,12 @@ def render_measurement_type_table(
 
 
 def render_simple_type_table(
-    records: list[dict], selected_id: int | None = None, *, key: str = "simple-type-table"
+    records: list[dict],
+    selected_id: int | None = None,
+    *,
+    key: str = "simple-type-table",
 ) -> int | None:
     """Render reference type records as a scan-friendly table."""
-
     return _render_selectable_reference_table(
         [
             {
@@ -897,7 +974,6 @@ def record_ids(records: list[dict]) -> list[int | None]:
     :param records: Rows containing id values.
     :return: List of ids prefixed with None.
     """
-
     return [None, *[record["id"] for record in records]]
 
 
@@ -908,13 +984,13 @@ def record_index(records: list[dict], current_id: object) -> int:
     :param current_id: Currently selected id.
     :return: Selectbox index.
     """
-
     if current_id in {None, ""}:
         return 0
+
     ids = [record["id"] for record in records]
     try:
         return ids.index(int(current_id)) + 1
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return 0
 
 
@@ -926,12 +1002,13 @@ def record_option_label(value: int | None, records: list[dict], label_func) -> s
     :param label_func: Function that renders a row label.
     :return: Display label for the option.
     """
-
     if value is None:
         return "Not recorded"
+
     for record in records:
         if record["id"] == value:
             return label_func(record)
+
     return "Not recorded"
 
 
@@ -942,7 +1019,6 @@ def option_index(options: list[str], value: object) -> int:
     :param value: Current value.
     :return: Matching index, or 0 when absent.
     """
-
     try:
         return options.index(str(value or ""))
     except ValueError:
@@ -955,14 +1031,14 @@ def specimen_choice_index(specimens: list[dict]) -> int:
     :param specimens: Specimen rows containing id values.
     :return: Selectbox index.
     """
-
     current_id = st.session_state.get("current_specimen_id")
     if current_id in {None, ""}:
         return 0
+
     ids = [row["id"] for row in specimens]
     try:
         return ids.index(int(current_id))
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return 0
 
 
@@ -972,7 +1048,6 @@ def remember_selected_specimen(widget_key: str, choices: dict[str, int]) -> None
     :param widget_key: Selectbox session-state key.
     :param choices: Mapping of selectbox labels to specimen ids.
     """
-
     selected_label = st.session_state.get(widget_key)
     if selected_label in choices:
         st.session_state["current_specimen_id"] = choices[selected_label]
@@ -984,7 +1059,6 @@ def remember_default_specimen(selected_label: str, choices: dict[str, int]) -> N
     :param selected_label: Currently selected selectbox label.
     :param choices: Mapping of selectbox labels to specimen ids.
     """
-
     if "current_specimen_id" not in st.session_state and selected_label in choices:
         st.session_state["current_specimen_id"] = choices[selected_label]
 
@@ -995,14 +1069,16 @@ def validate_related_link_url(url: str) -> str | None:
     :param url: Trimmed URL value.
     :return: Error message, or None when valid.
     """
-
     if not url:
         return "URL is required."
+
     if re.search(r"\s", url):
         return "URL cannot contain spaces."
+
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return "Enter a full URL starting with http:// or https://."
+
     return None
 
 
@@ -1012,9 +1088,9 @@ def taxonomy_label(taxon: dict | None) -> str:
     :param taxon: Taxonomy row or None.
     :return: Display label.
     """
-
     if not taxon:
         return ""
+
     scientific_name = " ".join(
         part for part in [taxon["genus"], taxon["species"]] if part
     )
@@ -1034,6 +1110,7 @@ def taxonomy_label(taxon: dict | None) -> str:
     confidence = taxon["identification_confidence"]
     if confidence and confidence != "Unknown":
         return f"{base} ({confidence})"
+
     return base or "Unnamed taxon"
 
 
@@ -1043,9 +1120,9 @@ def locality_label(locality: dict | None) -> str:
     :param locality: Locality row or None.
     :return: Display label.
     """
-
     if not locality:
         return ""
+
     place = ", ".join(
         part
         for part in [locality["locality_name"], locality["region"], locality["country"]]
@@ -1056,6 +1133,7 @@ def locality_label(locality: dict | None) -> str:
     )
     if place and stratigraphy:
         return f"{place} - {stratigraphy}"
+
     return place or stratigraphy or "Unnamed locality"
 
 
@@ -1065,14 +1143,15 @@ def geological_age_label(age: dict | None) -> str:
     :param age: Geological age row or None.
     :return: Display label.
     """
-
     if not age:
         return ""
+
     parts = [age["era"], age["period"], age["epoch"], age["stage"]]
     label = " / ".join(part for part in parts if part)
     range_label = ""
     if age["max_ma"] is not None or age["min_ma"] is not None:
         range_label = f" ({_blank(age['max_ma'])}-{_blank(age['min_ma'])} Ma)"
+
     return f"{label or 'Unnamed age'}{range_label}"
 
 
@@ -1082,5 +1161,4 @@ def _blank(value: object) -> str:
     :param value: Value to render.
     :return: String value or "Not recorded".
     """
-
     return str(value) if value else "Not recorded"

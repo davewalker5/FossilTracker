@@ -17,7 +17,6 @@ def main(argv: list[str] | None = None) -> int:
     :param argv: Optional argument list; uses process arguments when omitted.
     :return: Process-style exit code.
     """
-
     parser = argparse.ArgumentParser(prog="fossil-tracker")
     parser.add_argument(
         "--db",
@@ -31,7 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     subparsers.add_parser("seed", help="Add the suggested starter specimens if empty.")
     subparsers.add_parser("count", help="Print the number of specimens.")
 
-    datasette_parser = subparsers.add_parser("datasette", help="Open the database in Datasette.")
+    datasette_parser = subparsers.add_parser(
+        "datasette", help="Open the database in Datasette."
+    )
     datasette_parser.add_argument("--port", type=int, default=8001)
 
     args = parser.parse_args(argv)

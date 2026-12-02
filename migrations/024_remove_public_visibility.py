@@ -1,6 +1,5 @@
 from yoyo import step
 
-
 steps = [
     step(
         "ALTER TABLE specimens DROP COLUMN public_visible",

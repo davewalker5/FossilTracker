@@ -9,7 +9,6 @@ import pytest
 from fossil_tracker import db
 from ui.specimen_export import export_specimen_json
 
-
 SCHEMA = """
 CREATE TABLE specimens (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -539,7 +538,9 @@ def test_delete_context_records(db_path: Path) -> None:
     assert db.get_taxonomy(taxon_id, db_path) is None
     assert db.get_geological_age(age_id, db_path) is None
     assert db.get_locality(locality_id, db_path) is None
-    assert preparation_type_id not in [row["id"] for row in db.list_preparation_types(db_path)]
+    assert preparation_type_id not in [
+        row["id"] for row in db.list_preparation_types(db_path)
+    ]
 
 
 def test_create_update_and_delete_measurement_type(db_path: Path) -> None:
@@ -737,7 +738,9 @@ def test_create_specimen_measurements_and_cascade_delete(db_path: Path) -> None:
     assert db.list_specimen_measurements(specimen_id, db_path) == []
 
 
-def test_specimen_measurements_are_rounded_to_three_decimal_places(db_path: Path) -> None:
+def test_specimen_measurements_are_rounded_to_three_decimal_places(
+    db_path: Path,
+) -> None:
     specimen_id = db.create_specimen(
         {"collection_code": "FT-3502", "title": "Precisely measured specimen"}, db_path
     )
@@ -777,7 +780,9 @@ def test_specimen_measurements_must_be_finite_numbers(db_path: Path) -> None:
         )
 
 
-def test_save_specimen_measurements_inserts_and_updates_atomically(db_path: Path) -> None:
+def test_save_specimen_measurements_inserts_and_updates_atomically(
+    db_path: Path,
+) -> None:
     specimen_id = db.create_specimen(
         {"collection_code": "FT-3501", "title": "Ammonite"}, db_path
     )
@@ -809,7 +814,9 @@ def test_save_specimen_measurements_inserts_and_updates_atomically(db_path: Path
     assert [row["measurement_name"] for row in measurements] == ["Shell Diameter (D)"]
 
 
-def test_save_specimen_measurements_accepts_explicit_categorical_text(db_path: Path) -> None:
+def test_save_specimen_measurements_accepts_explicit_categorical_text(
+    db_path: Path,
+) -> None:
     specimen_id = db.create_specimen(
         {"collection_code": "FT-3504", "title": "Orthocone"}, db_path
     )
@@ -826,6 +833,7 @@ def test_save_specimen_measurements_accepts_explicit_categorical_text(db_path: P
 
     measurements = db.list_specimen_measurements(specimen_id, db_path)
     assert measurements[0]["value"] == "Central"
+
 
 def test_create_acquisition_and_document_records(db_path: Path) -> None:
     receipt_type_id = db.create_document_type({"name": "Acquisition Receipt"}, db_path)
@@ -919,8 +927,12 @@ def test_export_specimen_json_writes_tabbed_payload(
     export_folder = tmp_path / "exports"
     monkeypatch.setenv("FOSSIL_TRACKER_EXPORT", str(export_folder))
 
-    taxon_id = db.create_taxonomy({"genus": "Dactylioceras", "species": "commune"}, db_path)
-    age_id = db.create_geological_age({"period": "Jurassic", "epoch": "Early Jurassic"}, db_path)
+    taxon_id = db.create_taxonomy(
+        {"genus": "Dactylioceras", "species": "commune"}, db_path
+    )
+    age_id = db.create_geological_age(
+        {"period": "Jurassic", "epoch": "Early Jurassic"}, db_path
+    )
     locality_id = db.create_locality(
         {"locality_name": "Charmouth", "region": "Dorset", "country": "England"},
         db_path,
@@ -932,7 +944,9 @@ def test_export_specimen_json_writes_tabbed_payload(
     )
     image_type_id = db.create_image_type({"name": "Overall"}, db_path)
     document_type_id = db.create_document_type({"name": "Acquisition Receipt"}, db_path)
-    measurement_type_id = db.create_measurement_type({"name": "Length", "unit": "mm"}, db_path)
+    measurement_type_id = db.create_measurement_type(
+        {"name": "Length", "unit": "mm"}, db_path
+    )
     specimen_id = db.create_specimen(
         {
             "collection_code": "FT-9000",
@@ -1036,5 +1050,7 @@ def test_export_specimen_json_writes_tabbed_payload(
     assert "specimen_id" not in payload["notes"]["items"][0]
     assert "measurement_type_id" not in payload["measurements"]["items"][0]
     assert payload["measurements"]["items"][0]["measurement_type"] == "Length"
-    assert payload["related links"]["items"][0]["url"] == "https://example.test/specimen"
+    assert (
+        payload["related links"]["items"][0]["url"] == "https://example.test/specimen"
+    )
     assert "specimen_id" not in payload["related links"]["items"][0]

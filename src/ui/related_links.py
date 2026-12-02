@@ -28,13 +28,14 @@ def show_related_links(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     specimens = list_specimens(db_path)
     if not specimens:
         st.info("Add a specimen before attaching related links.")
         return
 
-    choices = {f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens}
+    choices = {
+        f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens
+    }
     selected_label = st.selectbox(
         "Specimen",
         list(choices),
@@ -55,6 +56,7 @@ def show_related_links(db_path: Path) -> None:
     if not any(link["id"] == editing_id for link in links):
         st.session_state.pop("editing_related_link_id", None)
         editing_id = None
+
     new_editing_id = render_related_link_table(
         links, db_path, specimen["id"], editing_id
     )
@@ -62,6 +64,7 @@ def show_related_links(db_path: Path) -> None:
         st.session_state["editing_related_link_id"] = new_editing_id
         st.session_state.pop("pending_related_link_delete", None)
         st.rerun()
+
     selected_link = next((link for link in links if link["id"] == editing_id), None)
 
     with st.form(
@@ -84,7 +87,9 @@ def show_related_links(db_path: Path) -> None:
             key=f"related-link-description-{editing_id or 'new'}",
         )
         save_col, clear_col = st.columns(2)
-        save_link = save_col.form_submit_button("Save", disabled=is_read_only(), width="stretch")
+        save_link = save_col.form_submit_button(
+            "Save", disabled=is_read_only(), width="stretch"
+        )
         clear_link = clear_col.form_submit_button("Clear", width="stretch")
 
     if clear_link:
@@ -97,6 +102,7 @@ def show_related_links(db_path: Path) -> None:
         if error:
             st.error(error)
             return
+
         values = {
             "specimen_id": specimen["id"],
             "url": cleaned_url,
@@ -110,6 +116,7 @@ def show_related_links(db_path: Path) -> None:
             update_related_link(selected_link["id"], values, db_path)
             st.session_state.pop("editing_related_link_id", None)
             st.success("Link updated.")
+
         st.rerun()
 
 
@@ -124,7 +131,6 @@ def render_related_link_table(
     :param links: Related link rows for the selected specimen.
     :param db_path: SQLite database path.
     """
-
     if not links:
         st.info("No related links recorded for this specimen.")
         return None
@@ -143,7 +149,6 @@ def render_related_link_table(
 
     def queue_link_delete() -> None:
         """Queue the link selected through the table's trash icon."""
-
         click = st.session_state.get(delete_click_key)
         if click is not None and 0 <= click["row"] < len(links):
             st.session_state["pending_related_link_delete"] = links[click["row"]]["id"]
@@ -172,20 +177,21 @@ def render_related_link_table(
         column_order=["Edit", "Link", "Title", "Description", "Delete"],
         key=f"related-links-table-{specimen_id}-{selected_id or 'new'}",
     )
-    checked_ids = [
-        link["id"] for link, row in zip(links, edited_rows) if row["Edit"]
-    ]
+    checked_ids = [link["id"] for link, row in zip(links, edited_rows) if row["Edit"]]
     newly_checked = [link_id for link_id in checked_ids if link_id != selected_id]
     new_selected_id = (
         newly_checked[-1]
         if newly_checked
-        else selected_id if selected_id in checked_ids else None
+        else selected_id
+        if selected_id in checked_ids
+        else None
     )
 
     pending_id = st.session_state.get("pending_related_link_delete")
     pending_link = next((link for link in links if link["id"] == pending_id), None)
     if pending_id is not None and pending_link is None:
         st.session_state.pop("pending_related_link_delete", None)
+
     if pending_link:
         st.warning(f"Delete {pending_link['title'] or pending_link['url']}?")
         confirm_col, cancel_col = st.columns(2)
@@ -196,8 +202,10 @@ def render_related_link_table(
             st.session_state.pop("pending_related_link_delete", None)
             if st.session_state.get("editing_related_link_id") == pending_id:
                 st.session_state.pop("editing_related_link_id", None)
+
             st.warning("Link deleted.")
             st.rerun()
+
         if cancel_col.button(
             "Cancel", key=f"cancel-related-link-{pending_id}", width="stretch"
         ):

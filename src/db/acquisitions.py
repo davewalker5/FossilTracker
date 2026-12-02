@@ -9,11 +9,12 @@ from typing import Any
 from db.core import (
     ACQUISITION_DOCUMENT_FIELDS,
     ACQUISITION_FIELDS,
-    connect,
     _insert_record,
     _optional_int,
     _timestamped_payload,
+    connect,
 )
+
 
 def list_acquisitions(db_path: Path | None = None) -> list[sqlite3.Row]:
     """List acquisition/provenance records.
@@ -21,7 +22,6 @@ def list_acquisitions(db_path: Path | None = None) -> list[sqlite3.Row]:
     :param db_path: Optional SQLite database path.
     :return: Acquisition rows ordered for display.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -43,9 +43,9 @@ def get_acquisition(
     :param db_path: Optional SQLite database path.
     :return: Acquisition row, or None when missing or unset.
     """
-
     if not acquisition_id:
         return None
+
     with connect(db_path) as connection:
         return connection.execute(
             "SELECT * FROM acquisitions WHERE id = ?", (acquisition_id,)
@@ -59,7 +59,6 @@ def create_acquisition(values: dict[str, Any], db_path: Path | None = None) -> i
     :param db_path: Optional SQLite database path.
     :return: New acquisition id.
     """
-
     payload = _timestamped_payload(ACQUISITION_FIELDS, values)
     payload["ethical_confidence"] = payload.get("ethical_confidence") or "Unknown"
     return _insert_record(
@@ -79,15 +78,17 @@ def update_acquisition(
     :param values: Acquisition field values.
     :param db_path: Optional SQLite database path.
     """
-
     payload = _timestamped_payload(ACQUISITION_FIELDS, values)
     payload["ethical_confidence"] = payload.get("ethical_confidence") or "Unknown"
-    assignments = ", ".join([f"{field} = ?" for field in [*ACQUISITION_FIELDS, "updated_at"]])
+    assignments = ", ".join(
+        [f"{field} = ?" for field in [*ACQUISITION_FIELDS, "updated_at"]]
+    )
 
     with connect(db_path) as connection:
         connection.execute(
             f"UPDATE acquisitions SET {assignments} WHERE id = ?",
-            [payload[field] for field in ACQUISITION_FIELDS] + [payload["updated_at"], acquisition_id],
+            [payload[field] for field in ACQUISITION_FIELDS]
+            + [payload["updated_at"], acquisition_id],
         )
         connection.commit()
 
@@ -101,7 +102,6 @@ def list_acquisition_documents(
     :param db_path: Optional SQLite database path.
     :return: Linked acquisition document rows.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -129,9 +129,9 @@ def has_acquisition_documents(
     :param db_path: Optional SQLite database path.
     :return: True when at least one document is linked.
     """
-
     if not acquisition_id:
         return False
+
     with connect(db_path) as connection:
         row = connection.execute(
             """
@@ -142,6 +142,7 @@ def has_acquisition_documents(
             """,
             (acquisition_id,),
         ).fetchone()
+
     return row is not None
 
 
@@ -154,7 +155,6 @@ def create_acquisition_document(
     :param db_path: Optional SQLite database path.
     :return: New acquisition document id.
     """
-
     payload = _timestamped_payload(ACQUISITION_DOCUMENT_FIELDS, values)
     payload["acquisition_id"] = _optional_int(payload.get("acquisition_id"))
     payload["document_type_id"] = _optional_int(payload.get("document_type_id"))
@@ -175,7 +175,6 @@ def update_acquisition_document(
     :param values: Acquisition document field values.
     :param db_path: Optional SQLite database path.
     """
-
     payload = _timestamped_payload(ACQUISITION_DOCUMENT_FIELDS, values)
     payload["acquisition_id"] = _optional_int(payload.get("acquisition_id"))
     payload["document_type_id"] = _optional_int(payload.get("document_type_id"))
@@ -192,15 +191,14 @@ def update_acquisition_document(
         connection.commit()
 
 
-def delete_acquisition_document(
-    document_id: int, db_path: Path | None = None
-) -> None:
+def delete_acquisition_document(document_id: int, db_path: Path | None = None) -> None:
     """Delete one acquisition document record.
 
     :param document_id: Acquisition document primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
-        connection.execute("DELETE FROM acquisition_documents WHERE id = ?", (document_id,))
+        connection.execute(
+            "DELETE FROM acquisition_documents WHERE id = ?", (document_id,)
+        )
         connection.commit()

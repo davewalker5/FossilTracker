@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from fossil_tracker.config import PROJECT_ROOT
 from fossil_tracker.markdown_renderer import (
     SpecimenRecord,
     render_specimen_file,
     render_specimen_markdown,
 )
-from fossil_tracker.config import PROJECT_ROOT
 
 
 def specimen_export() -> dict:
@@ -136,20 +136,27 @@ def test_render_specimen_markdown_contains_publication_sections() -> None:
     ) in markdown
     assert (
         '<span class="specimen-badge specimen-badge-muted">'
-        "Locality precision: Region only</span>"
-        in markdown
+        "Locality precision: Region only</span>" in markdown
     )
     assert '<section class="specimen-summary" markdown="1">' in markdown
     assert "| Common name | Ammonite |" in markdown
     assert "| Country | Madagascar |" in markdown
     assert "| Locality precision | Region only |" in markdown
     assert "| Locality name | Exact locality unknown |" not in markdown
-    assert "| Locality | Exact locality unknown, Mahajanga, Madagascar |" not in markdown
+    assert (
+        "| Locality | Exact locality unknown, Mahajanga, Madagascar |" not in markdown
+    )
     assert "| Acquisition date | 03-Jul-2026 |" in markdown
-    assert "## Overview\n\nPolished cross-section.\n\n- Chamber structure visible" in markdown
+    assert (
+        "## Overview\n\nPolished cross-section.\n\n- Chamber structure visible"
+        in markdown
+    )
     assert '<figure class="specimen-figure specimen-primary-image">' in markdown
     assert '<img src="images/FT-0001-hero.jpg" alt="Overall polished face">' in markdown
-    assert "<figcaption>\nOverall polished face; Type: Overall; Photographer: D. Walker; Licence: Private; Date: 03-Jul-2026\n</figcaption>" in markdown
+    assert (
+        "<figcaption>\nOverall polished face; Type: Overall; Photographer: D. Walker; Licence: Private; Date: 03-Jul-2026\n</figcaption>"
+        in markdown
+    )
     assert markdown.index("## Measurements") < markdown.index("## Identification")
     assert markdown.index("## Measurements") > markdown.index("## Primary Image")
     assert '<section class="specimen-identification" markdown="1">' in markdown
@@ -167,7 +174,10 @@ def test_render_specimen_markdown_contains_publication_sections() -> None:
     assert "| Ethical confidence | Medium |" in markdown
     assert "## Image Gallery" in markdown
     assert '<img src="images/FT-0001-detail.jpg" alt="Suture detail">' in markdown
-    assert "- [Field note](https://fieldnotes.example/ammonite) - Contextual note." in markdown
+    assert (
+        "- [Field note](https://fieldnotes.example/ammonite) - Contextual note."
+        in markdown
+    )
     assert "| Receipt | Receipt | documents/FT-0001-receipt.pdf |" in markdown
     assert "| Created date | 01-Jul-2026 10:00 |" in markdown
     assert "| Last updated date | 04-Jul-2026 10:00 |" in markdown
@@ -235,7 +245,9 @@ def test_render_specimen_markdown_resolves_default_image_folder(monkeypatch) -> 
         PROJECT_ROOT / "data" / "export" / "FT-0001.md",
     )
 
-    assert '<img src="../images/FT-0001-hero.jpg" alt="Overall polished face">' in markdown
+    assert (
+        '<img src="../images/FT-0001-hero.jpg" alt="Overall polished face">' in markdown
+    )
 
 
 def test_render_specimen_markdown_uses_cdn_url_for_images() -> None:

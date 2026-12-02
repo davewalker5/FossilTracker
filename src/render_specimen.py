@@ -11,7 +11,6 @@ from fossil_tracker.markdown_renderer import render_specimen_file
 
 def main(argv: list[str] | None = None) -> int:
     """Run the standalone specimen Markdown renderer."""
-
     parser = argparse.ArgumentParser()
     parser.add_argument("-i", "--input", type=Path, help="Specimen JSON file path")
     parser.add_argument("-o", "--output", type=Path, help="Markdown output path")

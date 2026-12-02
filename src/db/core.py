@@ -136,14 +136,12 @@ SPECIMEN_MEASUREMENT_FIELDS = [
 ]
 
 
-
 def connect(db_path: Path | None = None) -> sqlite3.Connection:
     """Open a SQLite connection with row dictionaries and foreign keys enabled.
 
     :param db_path: Optional SQLite database path.
     :return: Configured SQLite connection.
     """
-
     path = db_path or database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path)
@@ -157,7 +155,6 @@ def apply_migrations(db_path: Path | None = None) -> None:
 
     :param db_path: Optional SQLite database path.
     """
-
     path = db_path or database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -174,6 +171,7 @@ def apply_migrations(db_path: Path | None = None) -> None:
     with backend.lock():
         backend.apply_migrations(backend.to_apply(migrations))
 
+
 def _timestamped_payload(fields: list[str], values: dict[str, Any]) -> dict[str, Any]:
     """Build an insert payload with created and updated timestamps.
 
@@ -181,7 +179,6 @@ def _timestamped_payload(fields: list[str], values: dict[str, Any]) -> dict[str,
     :param values: Input values.
     :return: Payload dictionary including timestamps.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in fields}
     payload["created_at"] = now
@@ -203,7 +200,6 @@ def _insert_record(
     :param db_path: Optional SQLite database path.
     :return: New record id.
     """
-
     placeholders = ", ".join(["?"] * len(fields))
     with connect(db_path) as connection:
         cursor = connection.execute(
@@ -212,7 +208,9 @@ def _insert_record(
         )
         record_id = int(cursor.lastrowid)
         connection.commit()
+
     return record_id
+
 
 def _optional_int(value: Any) -> int | None:
     """Convert an optional value to an integer.
@@ -220,9 +218,9 @@ def _optional_int(value: Any) -> int | None:
     :param value: Raw value.
     :return: Integer value, or None when blank.
     """
-
     if value is None or value == "":
         return None
+
     return int(value)
 
 
@@ -232,7 +230,7 @@ def _optional_float(value: Any) -> float | None:
     :param value: Raw value.
     :return: Float value, or None when blank.
     """
-
     if value is None or value == "":
         return None
+
     return float(value)

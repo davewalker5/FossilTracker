@@ -6,7 +6,14 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from db.core import RELATED_LINK_FIELDS, connect, _insert_record, _optional_int, _timestamped_payload
+from db.core import (
+    RELATED_LINK_FIELDS,
+    _insert_record,
+    _optional_int,
+    _timestamped_payload,
+    connect,
+)
+
 
 def list_related_links(
     specimen_id: int, db_path: Path | None = None
@@ -17,7 +24,6 @@ def list_related_links(
     :param db_path: Optional SQLite database path.
     :return: Related link rows linked to the specimen.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -39,7 +45,6 @@ def create_related_link(values: dict[str, Any], db_path: Path | None = None) -> 
     :param db_path: Optional SQLite database path.
     :return: New related link id.
     """
-
     payload = _timestamped_payload(RELATED_LINK_FIELDS, values)
     payload["specimen_id"] = _optional_int(payload.get("specimen_id"))
     return _insert_record(
@@ -59,7 +64,6 @@ def update_related_link(
     :param values: Related link field values.
     :param db_path: Optional SQLite database path.
     """
-
     payload = _timestamped_payload(RELATED_LINK_FIELDS, values)
     payload["specimen_id"] = _optional_int(payload.get("specimen_id"))
     assignments = ", ".join(
@@ -81,7 +85,8 @@ def delete_related_link(link_id: int, db_path: Path | None = None) -> None:
     :param link_id: Related link primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
-        connection.execute("DELETE FROM specimen_related_links WHERE id = ?", (link_id,))
+        connection.execute(
+            "DELETE FROM specimen_related_links WHERE id = ?", (link_id,)
+        )
         connection.commit()

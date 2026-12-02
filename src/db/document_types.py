@@ -6,12 +6,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from db.core import DOCUMENT_TYPE_FIELDS, connect, _insert_record, _timestamped_payload
+from db.core import DOCUMENT_TYPE_FIELDS, _insert_record, _timestamped_payload, connect
 
 
 def list_document_types(db_path: Path | None = None) -> list[sqlite3.Row]:
     """List configured document types."""
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -26,7 +25,6 @@ def list_document_types(db_path: Path | None = None) -> list[sqlite3.Row]:
 
 def create_document_type(values: dict[str, Any], db_path: Path | None = None) -> int:
     """Create a document type."""
-
     payload = _timestamped_payload(DOCUMENT_TYPE_FIELDS, values)
     return _insert_record(
         "document_types",
@@ -40,7 +38,6 @@ def update_document_type(
     document_type_id: int, values: dict[str, Any], db_path: Path | None = None
 ) -> None:
     """Update a document type."""
-
     payload = _timestamped_payload(DOCUMENT_TYPE_FIELDS, values)
     assignments = ", ".join(
         [f"{field} = ?" for field in [*DOCUMENT_TYPE_FIELDS, "updated_at"]]
@@ -57,7 +54,8 @@ def update_document_type(
 
 def delete_document_type(document_type_id: int, db_path: Path | None = None) -> None:
     """Delete one document type."""
-
     with connect(db_path) as connection:
-        connection.execute("DELETE FROM document_types WHERE id = ?", (document_type_id,))
+        connection.execute(
+            "DELETE FROM document_types WHERE id = ?", (document_type_id,)
+        )
         connection.commit()

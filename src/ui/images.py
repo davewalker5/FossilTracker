@@ -28,15 +28,14 @@ from ui.common import (
 
 def image_date_text(value: object) -> str:
     """Return an ISO date string for an optional date picker value."""
-
     return value.isoformat() if value else ""
 
 
 def parse_image_date(value: object) -> date | None:
     """Parse an image date stored as YYYY-MM-DD text."""
-
     if not value:
         return None
+
     try:
         return date.fromisoformat(str(value))
     except ValueError:
@@ -45,28 +44,25 @@ def parse_image_date(value: object) -> date | None:
 
 def image_licence_options(licences: list[dict]) -> list[str]:
     """Return optional image licence choices from reference data."""
-
     return ["", *[row["name"] for row in licences]]
 
 
 def image_licence_label(value: str) -> str:
     """Render an optional image licence choice."""
-
     return value or "Not recorded"
 
 
 def option_with_current(options: list[str], current_value: object) -> list[str]:
     """Include a stored value in a selectbox option list when needed."""
-
     current_text = str(current_value or "")
     if current_text and current_text not in options:
         return [*options, current_text]
+
     return options
 
 
 def option_index(options: list[str], current_value: object) -> int:
     """Return the selectbox index for an existing value."""
-
     try:
         return options.index(str(current_value or ""))
     except ValueError:
@@ -78,13 +74,14 @@ def show_images_and_notes(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     specimens = list_specimens(db_path)
     if not specimens:
         st.info("Add a specimen before attaching images.")
         return
 
-    choices = {f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens}
+    choices = {
+        f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens
+    }
     selected_label = st.selectbox(
         "Specimen",
         list(choices),
@@ -103,7 +100,9 @@ def show_images_and_notes(db_path: Path) -> None:
     render_specimen_images(specimen["id"], db_path, allow_delete=True)
     images = list_specimen_images(specimen["id"], db_path)
     editing_image_id = st.session_state.get("editing_image_id")
-    selected_image = next((image for image in images if image["id"] == editing_image_id), None)
+    selected_image = next(
+        (image for image in images if image["id"] == editing_image_id), None
+    )
     if editing_image_id and selected_image is None:
         st.session_state.pop("editing_image_id", None)
 
@@ -126,9 +125,11 @@ def show_images_and_notes(db_path: Path) -> None:
         uploaded = None
         if selected_image is None:
             uploaded = st.file_uploader(
-                "Upload image", type=["jpg", "jpeg", "png", "webp", "gif"],
+                "Upload image",
+                type=["jpg", "jpeg", "png", "webp", "gif"],
                 disabled=is_read_only(),
             )
+
         image_meta = st.columns([1, 1, 1, 1])
         image_type = image_meta[0].selectbox(
             "Image type",
@@ -160,10 +161,13 @@ def show_images_and_notes(db_path: Path) -> None:
             image_meta[3].warning(
                 "Existing date is not in YYYY-MM-DD format. Pick a date to replace it."
             )
+
         licence = st.selectbox(
             "Licence",
             licence_options,
-            index=option_index(licence_options, selected_image["licence"] if selected_image else ""),
+            index=option_index(
+                licence_options, selected_image["licence"] if selected_image else ""
+            ),
             format_func=image_licence_label,
             key=f"image-licence-{form_suffix}",
         )
@@ -174,7 +178,8 @@ def show_images_and_notes(db_path: Path) -> None:
         )
         action_col, cancel_col = st.columns([1, 1])
         save_image = action_col.form_submit_button(
-            "Save image details" if selected_image else "Add image", disabled=is_read_only()
+            "Save image details" if selected_image else "Add image",
+            disabled=is_read_only(),
         )
         cancel_edit = cancel_col.form_submit_button(
             "Cancel editing", disabled=selected_image is None
@@ -214,6 +219,7 @@ def show_images_and_notes(db_path: Path) -> None:
         if uploaded is None:
             st.error("Upload an image.")
             return
+
         stored_path = save_uploaded_image(uploaded, specimen)
         create_specimen_image(
             {
@@ -234,13 +240,11 @@ def show_images_and_notes(db_path: Path) -> None:
 
 def type_options(records: list[dict]) -> list[int | None]:
     """Return optional type ids for image type selectboxes."""
-
     return [None, *[row["id"] for row in records]]
 
 
 def type_option_index(options: list[int | None], current_value: object) -> int:
     """Return the selectbox index for an optional reference id."""
-
     try:
         return options.index(int(current_value) if current_value else None)
     except ValueError:
@@ -249,10 +253,11 @@ def type_option_index(options: list[int | None], current_value: object) -> int:
 
 def type_option_label(value: int | None, records: list[dict]) -> str:
     """Render the optional image type placeholder."""
-
     if value is None:
         return "Not recorded"
+
     for record in records:
         if record["id"] == value:
             return record["name"]
+
     return "Not recorded"

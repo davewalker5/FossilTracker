@@ -6,12 +6,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from db.core import IMAGE_TYPE_FIELDS, connect, _insert_record, _timestamped_payload
+from db.core import IMAGE_TYPE_FIELDS, _insert_record, _timestamped_payload, connect
 
 
 def list_image_types(db_path: Path | None = None) -> list[sqlite3.Row]:
     """List configured image types."""
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -26,7 +25,6 @@ def list_image_types(db_path: Path | None = None) -> list[sqlite3.Row]:
 
 def create_image_type(values: dict[str, Any], db_path: Path | None = None) -> int:
     """Create an image type."""
-
     payload = _timestamped_payload(IMAGE_TYPE_FIELDS, values)
     return _insert_record(
         "image_types",
@@ -40,7 +38,6 @@ def update_image_type(
     image_type_id: int, values: dict[str, Any], db_path: Path | None = None
 ) -> None:
     """Update an image type."""
-
     payload = _timestamped_payload(IMAGE_TYPE_FIELDS, values)
     assignments = ", ".join(
         [f"{field} = ?" for field in [*IMAGE_TYPE_FIELDS, "updated_at"]]
@@ -57,7 +54,6 @@ def update_image_type(
 
 def delete_image_type(image_type_id: int, db_path: Path | None = None) -> None:
     """Delete one image type."""
-
     with connect(db_path) as connection:
         connection.execute("DELETE FROM image_types WHERE id = ?", (image_type_id,))
         connection.commit()

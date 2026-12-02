@@ -17,8 +17,8 @@ from fossil_tracker.db import (
 )
 from ui.common import (
     CONFIDENCE_OPTIONS,
-    is_read_only,
     SOURCE_TYPE_OPTIONS,
+    is_read_only,
     option_index,
     remember_default_specimen,
     remember_selected_specimen,
@@ -28,9 +28,9 @@ from ui.common import (
 
 def parse_acquisition_date(value: object) -> date | None:
     """Parse an acquisition date stored as YYYY-MM-DD text."""
-
     if not value:
         return None
+
     try:
         return date.fromisoformat(str(value))
     except ValueError:
@@ -42,7 +42,6 @@ def show_provenance_manager(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     specimens = list_specimens(db_path)
     if not specimens:
         st.info("Add a specimen before linking provenance records.")
@@ -84,6 +83,7 @@ def show_provenance_manager(db_path: Path) -> None:
             top[0].warning(
                 "Existing date is not in YYYY-MM-DD format. Pick a date to replace it."
             )
+
         source_name = top[1].text_input(
             "Source / seller / collector",
             value=data.get("source_name", ""),
@@ -114,7 +114,9 @@ def show_provenance_manager(db_path: Path) -> None:
         confidence = st.selectbox(
             "Ethical confidence",
             CONFIDENCE_OPTIONS,
-            index=option_index(CONFIDENCE_OPTIONS, data.get("ethical_confidence", "Unknown")),
+            index=option_index(
+                CONFIDENCE_OPTIONS, data.get("ethical_confidence", "Unknown")
+            ),
             key=f"provenance-confidence-{widget_suffix}",
         )
         provenance_summary = st.text_area(
@@ -165,4 +167,5 @@ def show_provenance_manager(db_path: Path) -> None:
         else:
             update_acquisition(acquisition["id"], values, db_path)
             st.success("Provenance updated.")
+
         st.rerun()

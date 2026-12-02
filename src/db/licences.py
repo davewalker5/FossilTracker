@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from db.core import LICENCE_FIELDS, connect, _insert_record, _timestamped_payload
+from db.core import LICENCE_FIELDS, _insert_record, _timestamped_payload, connect
 
 
 def list_licences(db_path: Path | None = None) -> list[sqlite3.Row]:
@@ -15,7 +15,6 @@ def list_licences(db_path: Path | None = None) -> list[sqlite3.Row]:
     :param db_path: Optional SQLite database path.
     :return: Licence rows ordered for display.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -28,16 +27,18 @@ def list_licences(db_path: Path | None = None) -> list[sqlite3.Row]:
         )
 
 
-def get_licence(licence_id: int | None, db_path: Path | None = None) -> sqlite3.Row | None:
+def get_licence(
+    licence_id: int | None, db_path: Path | None = None
+) -> sqlite3.Row | None:
     """Fetch one licence.
 
     :param licence_id: Licence primary key.
     :param db_path: Optional SQLite database path.
     :return: Licence row, or None when missing or unset.
     """
-
     if not licence_id:
         return None
+
     with connect(db_path) as connection:
         return connection.execute(
             "SELECT * FROM licences WHERE id = ?", (licence_id,)
@@ -51,7 +52,6 @@ def create_licence(values: dict[str, Any], db_path: Path | None = None) -> int:
     :param db_path: Optional SQLite database path.
     :return: New licence id.
     """
-
     payload = _timestamped_payload(LICENCE_FIELDS, values)
     return _insert_record(
         "licences",
@@ -70,14 +70,16 @@ def update_licence(
     :param values: Licence field values.
     :param db_path: Optional SQLite database path.
     """
-
     payload = _timestamped_payload(LICENCE_FIELDS, values)
-    assignments = ", ".join([f"{field} = ?" for field in [*LICENCE_FIELDS, "updated_at"]])
+    assignments = ", ".join(
+        [f"{field} = ?" for field in [*LICENCE_FIELDS, "updated_at"]]
+    )
 
     with connect(db_path) as connection:
         connection.execute(
             f"UPDATE licences SET {assignments} WHERE id = ?",
-            [payload[field] for field in LICENCE_FIELDS] + [payload["updated_at"], licence_id],
+            [payload[field] for field in LICENCE_FIELDS]
+            + [payload["updated_at"], licence_id],
         )
         connection.commit()
 
@@ -88,7 +90,6 @@ def delete_licence(licence_id: int, db_path: Path | None = None) -> None:
     :param licence_id: Licence primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
         connection.execute("DELETE FROM licences WHERE id = ?", (licence_id,))
         connection.commit()

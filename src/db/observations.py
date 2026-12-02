@@ -9,6 +9,7 @@ from typing import Any
 
 from db.core import OBSERVATION_FIELDS, connect
 
+
 def list_observations(
     specimen_id: int, db_path: Path | None = None
 ) -> list[sqlite3.Row]:
@@ -18,7 +19,6 @@ def list_observations(
     :param db_path: Optional SQLite database path.
     :return: Observation rows linked to the specimen.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -40,7 +40,6 @@ def create_observation(values: dict[str, Any], db_path: Path | None = None) -> i
     :param db_path: Optional SQLite database path.
     :return: New observation id.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in OBSERVATION_FIELDS}
     payload["created_at"] = now
@@ -50,8 +49,8 @@ def create_observation(values: dict[str, Any], db_path: Path | None = None) -> i
     with connect(db_path) as connection:
         cursor = connection.execute(
             f"""
-            INSERT INTO observations ({', '.join(fields)})
-            VALUES ({', '.join(['?'] * len(fields))})
+            INSERT INTO observations ({", ".join(fields)})
+            VALUES ({", ".join(["?"] * len(fields))})
             """,
             [payload[field] for field in fields],
         )
@@ -68,7 +67,6 @@ def update_observation(
     :param values: Observation field values.
     :param db_path: Optional SQLite database path.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in OBSERVATION_FIELDS}
     assignments = ", ".join(
@@ -89,7 +87,6 @@ def delete_observation(observation_id: int, db_path: Path | None = None) -> None
     :param observation_id: Observation primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
         connection.execute("DELETE FROM observations WHERE id = ?", (observation_id,))
         connection.commit()

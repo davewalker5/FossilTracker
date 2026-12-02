@@ -4,26 +4,26 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from db.core import (
     SPECIMEN_MEASUREMENT_FIELDS,
-    connect,
     _insert_record,
     _optional_int,
     _timestamped_payload,
+    connect,
 )
 
 
 def _rounded_measurement_value(value: Any) -> str:
     """Return a numeric measurement rounded to at most three decimal places."""
-
     try:
         number = Decimal(str(value).strip())
     except (InvalidOperation, ValueError) as exc:
         raise ValueError("measurement value must be numeric") from exc
+
     if not number.is_finite():
         raise ValueError("measurement value must be finite")
 
@@ -31,8 +31,10 @@ def _rounded_measurement_value(value: Any) -> str:
         rounded = number.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
     except InvalidOperation as exc:
         raise ValueError("measurement value is outside the supported range") from exc
+
     if rounded == 0:
         return "0"
+
     return format(rounded, "f").rstrip("0").rstrip(".")
 
 
@@ -45,7 +47,6 @@ def list_specimen_measurements(
     :param db_path: Optional SQLite database path.
     :return: Measurement rows linked to the specimen.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -74,7 +75,6 @@ def create_specimen_measurement(
     :param db_path: Optional SQLite database path.
     :return: New specimen measurement id.
     """
-
     payload = _timestamped_payload(SPECIMEN_MEASUREMENT_FIELDS, values)
     payload["specimen_id"] = _optional_int(payload.get("specimen_id"))
     payload["measurement_type_id"] = _optional_int(payload.get("measurement_type_id"))
@@ -93,7 +93,6 @@ def update_specimen_measurement(
     db_path: Path | None = None,
 ) -> None:
     """Update one specimen measurement record."""
-
     measurement_type_id = _optional_int(values.get("measurement_type_id"))
     value = _rounded_measurement_value(values.get("value"))
     now = datetime.now(UTC).isoformat(timespec="seconds")
@@ -117,9 +116,10 @@ def delete_specimen_measurement(
     :param measurement_id: Specimen measurement primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
-        connection.execute("DELETE FROM specimen_measurements WHERE id = ?", (measurement_id,))
+        connection.execute(
+            "DELETE FROM specimen_measurements WHERE id = ?", (measurement_id,)
+        )
         connection.commit()
 
 
@@ -138,7 +138,6 @@ def save_specimen_measurements(
     :param text_measurement_type_ids: Type ids whose values are categorical text.
     :return: None.
     """
-
     # Use one timestamp for every value saved in this logical operation.
     now = datetime.now(UTC).isoformat(timespec="seconds")
     rows = [
@@ -166,7 +165,10 @@ def save_specimen_measurements(
             DELETE FROM specimen_measurements
             WHERE specimen_id = ? AND measurement_type_id = ?
             """,
-            [(specimen_id, measurement_type_id) for measurement_type_id in cleared_type_ids],
+            [
+                (specimen_id, measurement_type_id)
+                for measurement_type_id in cleared_type_ids
+            ],
         )
         # Upsert the remaining values so repeat saves update the same records.
         connection.executemany(

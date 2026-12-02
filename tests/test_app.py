@@ -6,7 +6,6 @@ from pathlib import Path
 
 from fossil_tracker.config import PROJECT_ROOT
 from streamlit_app import specimen_strapline
-from ui.documents import document_notes_preview
 from ui.common import (
     delete_managed_document_file,
     delete_managed_image_file,
@@ -16,6 +15,7 @@ from ui.common import (
     save_uploaded_image,
     validate_related_link_url,
 )
+from ui.documents import document_notes_preview
 from ui.images import (
     image_date_text,
     image_licence_label,
@@ -60,11 +60,15 @@ def test_paginated_specimens_limits_and_clamps_pages() -> None:
 
 def test_specimen_strapline_includes_current_specimen() -> None:
     assert specimen_strapline(None) == "Personal fossil collection register"
-    assert specimen_strapline(
-        {"collection_code": "FT-0001", "title": "Ammonite"}
-    ) == "Personal fossil collection register: FT-0001 - Ammonite"
+    assert (
+        specimen_strapline({"collection_code": "FT-0001", "title": "Ammonite"})
+        == "Personal fossil collection register: FT-0001 - Ammonite"
+    )
 
-def test_save_uploaded_image_uses_configured_image_folder(tmp_path: Path, monkeypatch) -> None:
+
+def test_save_uploaded_image_uses_configured_image_folder(
+    tmp_path: Path, monkeypatch
+) -> None:
     image_folder = tmp_path / "images"
     monkeypatch.setenv("FOSSIL_TRACKER_IMAGES", str(image_folder))
 
@@ -106,7 +110,9 @@ def test_resolve_image_path_uses_configured_image_folder_for_filename(
     )
 
 
-def test_save_uploaded_document_uses_configured_document_folder(tmp_path: Path, monkeypatch) -> None:
+def test_save_uploaded_document_uses_configured_document_folder(
+    tmp_path: Path, monkeypatch
+) -> None:
     document_folder = tmp_path / "documents"
     monkeypatch.setenv("FOSSIL_TRACKER_DOCUMENTS", str(document_folder))
 
@@ -145,7 +151,9 @@ def test_delete_managed_document_file_removes_configured_document_file(
     assert not document_path.exists()
 
 
-def test_delete_managed_document_file_handles_default_document_folder(monkeypatch) -> None:
+def test_delete_managed_document_file_handles_default_document_folder(
+    monkeypatch,
+) -> None:
     monkeypatch.delenv("FOSSIL_TRACKER_DOCUMENTS", raising=False)
     document_path = PROJECT_ROOT / "data" / "documents" / "delete-test.pdf"
     document_path.parent.mkdir(parents=True, exist_ok=True)
@@ -196,7 +204,9 @@ def test_delete_managed_image_file_handles_stored_filename(
     assert not image_path.exists()
 
 
-def test_delete_managed_image_file_ignores_unmanaged_files(tmp_path: Path, monkeypatch) -> None:
+def test_delete_managed_image_file_ignores_unmanaged_files(
+    tmp_path: Path, monkeypatch
+) -> None:
     monkeypatch.setenv("FOSSIL_TRACKER_IMAGES", str(tmp_path / "images"))
     unmanaged_path = tmp_path / "other" / "external.jpg"
     unmanaged_path.parent.mkdir()

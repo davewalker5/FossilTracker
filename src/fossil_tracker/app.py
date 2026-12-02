@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from streamlit_app import main
-from ui.common import save_uploaded_document, save_uploaded_image, validate_related_link_url
+from ui.common import (
+    save_uploaded_document,
+    save_uploaded_image,
+    validate_related_link_url,
+)
 
 __all__ = [
     "main",

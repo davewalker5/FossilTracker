@@ -30,13 +30,14 @@ def show_taxonomy_manager(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     specimens = list_specimens(db_path)
     if not specimens:
         st.info("Add a specimen before recording taxonomy.")
         return
 
-    choices = {f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens}
+    choices = {
+        f"{row['collection_code']} - {row['title']}": row["id"] for row in specimens
+    }
     selected_label = st.selectbox(
         "Specimen",
         list(choices),
@@ -120,7 +121,9 @@ def show_taxonomy_manager(db_path: Path) -> None:
             "Save taxonomy", disabled=is_read_only(), width="stretch"
         )
         remove_taxonomy = delete_col.form_submit_button(
-            "Delete taxonomy", disabled=taxonomy is None or is_read_only(), width="stretch"
+            "Delete taxonomy",
+            disabled=taxonomy is None or is_read_only(),
+            width="stretch",
         )
 
     values = {
@@ -146,6 +149,7 @@ def show_taxonomy_manager(db_path: Path) -> None:
         else:
             update_taxonomy(taxonomy["id"], values, db_path)
             st.success("Taxonomy updated.")
+
         st.rerun()
 
     if remove_taxonomy and taxonomy is not None:

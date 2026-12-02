@@ -28,7 +28,6 @@ from ui.common import (
 
 def document_notes_preview(value: object, limit: int = 50) -> str:
     """Return a shortened document-notes preview for table display."""
-
     text = str(value or "")
     return text if len(text) <= limit else f"{text[:limit]}..."
 
@@ -38,7 +37,6 @@ def show_acquisition_documents(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     specimens = list_specimens(db_path)
     if not specimens:
         st.info("Add a specimen before attaching documents.")
@@ -63,7 +61,9 @@ def show_acquisition_documents(db_path: Path) -> None:
 
     acquisition = get_acquisition(specimen["acquisition_id"], db_path)
     if acquisition is None:
-        st.info("No acquisition is linked to this specimen. Link one from Edit specimen.")
+        st.info(
+            "No acquisition is linked to this specimen. Link one from Edit specimen."
+        )
         return
 
     st.subheader("Documents")
@@ -72,6 +72,7 @@ def show_acquisition_documents(db_path: Path) -> None:
     if not any(document["id"] == editing_document_id for document in documents):
         st.session_state.pop("editing_document_id", None)
         editing_document_id = None
+
     new_editing_document_id = render_document_table(
         documents, db_path, acquisition["id"], editing_document_id
     )
@@ -79,6 +80,7 @@ def show_acquisition_documents(db_path: Path) -> None:
         st.session_state["editing_document_id"] = new_editing_document_id
         st.session_state.pop("pending_document_delete", None)
         st.rerun()
+
     selected_document = next(
         (document for document in documents if document["id"] == editing_document_id),
         None,
@@ -100,6 +102,7 @@ def show_acquisition_documents(db_path: Path) -> None:
         uploaded = None
         if selected_document is None:
             uploaded = st.file_uploader("Upload document", disabled=is_read_only())
+
         document_meta = st.columns([1, 1])
         document_type = document_meta[0].selectbox(
             "Document type",
@@ -122,7 +125,9 @@ def show_acquisition_documents(db_path: Path) -> None:
             key=f"document-notes-{form_suffix}",
         )
         save_col, clear_col = st.columns(2)
-        save_document = save_col.form_submit_button("Save", disabled=is_read_only(), width="stretch")
+        save_document = save_col.form_submit_button(
+            "Save", disabled=is_read_only(), width="stretch"
+        )
         clear_document = clear_col.form_submit_button("Clear", width="stretch")
 
     if clear_document:
@@ -149,6 +154,7 @@ def show_acquisition_documents(db_path: Path) -> None:
         if uploaded is None:
             st.error("Upload a document.")
             return
+
         stored_path = save_uploaded_document(uploaded, specimen)
         create_acquisition_document(
             {
@@ -171,7 +177,6 @@ def render_document_table(
     selected_id: int | None,
 ) -> int | None:
     """Render acquisition documents as a selectable table with row deletion."""
-
     if not documents:
         st.info("No documents recorded.")
         return None
@@ -191,7 +196,6 @@ def render_document_table(
 
     def queue_document_delete() -> None:
         """Queue the document selected through the table's trash icon."""
-
         click = st.session_state.get(delete_click_key)
         if click is not None and 0 <= click["row"] < len(documents):
             st.session_state["pending_document_delete"] = documents[click["row"]]["id"]
@@ -207,9 +211,7 @@ def render_document_table(
             ),
             "Name": st.column_config.TextColumn("Name", width=180),
             "Title": st.column_config.TextColumn("Title", width=180),
-            "Document type": st.column_config.TextColumn(
-                "Document type", width=150
-            ),
+            "Document type": st.column_config.TextColumn("Document type", width=150),
             "Notes": st.column_config.TextColumn("Notes", width=300),
             "Delete": st.column_config.ButtonColumn(
                 "",
@@ -231,9 +233,7 @@ def render_document_table(
         key=f"documents-table-{acquisition_id}-{selected_id or 'new'}",
     )
     checked_ids = [
-        document["id"]
-        for document, row in zip(documents, edited_rows)
-        if row["Edit"]
+        document["id"] for document, row in zip(documents, edited_rows) if row["Edit"]
     ]
     newly_checked = [
         document_id for document_id in checked_ids if document_id != selected_id
@@ -241,7 +241,9 @@ def render_document_table(
     new_selected_id = (
         newly_checked[-1]
         if newly_checked
-        else selected_id if selected_id in checked_ids else None
+        else selected_id
+        if selected_id in checked_ids
+        else None
     )
 
     pending_id = st.session_state.get("pending_document_delete")
@@ -250,6 +252,7 @@ def render_document_table(
     )
     if pending_id is not None and pending_document is None:
         st.session_state.pop("pending_document_delete", None)
+
     if pending_document:
         st.warning(f"Delete {Path(pending_document['document_path']).name}?")
         confirm_col, cancel_col = st.columns(2)
@@ -263,11 +266,14 @@ def render_document_table(
             st.session_state.pop("pending_document_delete", None)
             if st.session_state.get("editing_document_id") == pending_id:
                 st.session_state.pop("editing_document_id", None)
+
             if file_deleted:
                 st.warning("Document record and uploaded file deleted.")
             else:
                 st.warning("Document record deleted.")
+
             st.rerun()
+
         if cancel_col.button(
             "Cancel", key=f"cancel-document-{pending_id}", width="stretch"
         ):
@@ -279,13 +285,11 @@ def render_document_table(
 
 def type_options(records: list[dict]) -> list[int | None]:
     """Return optional type ids for document type selectboxes."""
-
     return [None, *[row["id"] for row in records]]
 
 
 def type_option_index(options: list[int | None], current_value: object) -> int:
     """Return the selectbox index for an optional reference id."""
-
     try:
         return options.index(int(current_value) if current_value else None)
     except ValueError:
@@ -294,10 +298,11 @@ def type_option_index(options: list[int | None], current_value: object) -> int:
 
 def type_option_label(value: int | None, records: list[dict]) -> str:
     """Render the optional document type placeholder."""
-
     if value is None:
         return "Not recorded"
+
     for record in records:
         if record["id"] == value:
             return record["name"]
+
     return "Not recorded"

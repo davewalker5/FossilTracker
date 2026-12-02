@@ -7,7 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from db.core import IMAGE_FIELDS, connect, _optional_int
+from db.core import IMAGE_FIELDS, _optional_int, connect
+
 
 def list_specimen_images(
     specimen_id: int, db_path: Path | None = None
@@ -18,7 +19,6 @@ def list_specimen_images(
     :param db_path: Optional SQLite database path.
     :return: Image rows linked to the specimen.
     """
-
     with connect(db_path) as connection:
         return list(
             connection.execute(
@@ -44,7 +44,6 @@ def create_specimen_image(values: dict[str, Any], db_path: Path | None = None) -
     :param db_path: Optional SQLite database path.
     :return: New image id.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in IMAGE_FIELDS}
     payload["image_type_id"] = _optional_int(payload.get("image_type_id"))
@@ -55,8 +54,8 @@ def create_specimen_image(values: dict[str, Any], db_path: Path | None = None) -
     with connect(db_path) as connection:
         cursor = connection.execute(
             f"""
-            INSERT INTO specimen_images ({', '.join(fields)})
-            VALUES ({', '.join(['?'] * len(fields))})
+            INSERT INTO specimen_images ({", ".join(fields)})
+            VALUES ({", ".join(["?"] * len(fields))})
             """,
             [payload[field] for field in fields],
         )
@@ -73,7 +72,6 @@ def update_specimen_image(
     :param values: Image field values.
     :param db_path: Optional SQLite database path.
     """
-
     now = datetime.now(UTC).isoformat(timespec="seconds")
     payload = {field: values.get(field) for field in IMAGE_FIELDS}
     payload["image_type_id"] = _optional_int(payload.get("image_type_id"))
@@ -93,7 +91,6 @@ def delete_specimen_image(image_id: int, db_path: Path | None = None) -> None:
     :param image_id: Image primary key.
     :param db_path: Optional SQLite database path.
     """
-
     with connect(db_path) as connection:
         connection.execute("DELETE FROM specimen_images WHERE id = ?", (image_id,))
         connection.commit()

@@ -16,7 +16,6 @@ def paginated_specimens(
     specimens: list[dict], page: int, page_size: int = SEARCH_PAGE_SIZE
 ) -> tuple[list[dict], int, int]:
     """Return one safe page of specimens and pagination metadata."""
-
     page_count = max(1, (len(specimens) + page_size - 1) // page_size)
     current_page = min(max(page, 1), page_count)
     start = (current_page - 1) * page_size
@@ -28,7 +27,6 @@ def show_register(db_path: Path) -> None:
 
     :param db_path: SQLite database path.
     """
-
     search = st.text_input(
         "Search", placeholder="Please enter a search term", key="specimen-search"
     )
@@ -67,6 +65,7 @@ def show_register(db_path: Path) -> None:
     ):
         st.session_state["specimen-search-page"] = current_page - 1
         st.rerun()
+
     page_col.markdown(
         f"<p style='text-align: center'>Page {current_page} of {page_count}</p>",
         unsafe_allow_html=True,
